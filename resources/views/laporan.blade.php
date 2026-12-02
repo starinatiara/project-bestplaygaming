@@ -520,17 +520,17 @@
 
             <div class="col-md-3">
               <label class="form-label small fw-semibold text-secondary">Tanggal Mulai</label>
-              <input type="date" id="filterTanggalMulai" class="form-control">
+              <input type="date" id="filterTanggalMulai" class="form-control" autocomplete="off">
             </div>
 
             <div class="col-md-3">
               <label class="form-label small fw-semibold text-secondary">Tanggal Akhir</label>
-              <input type="date" id="filterTanggalAkhir" class="form-control">
+              <input type="date" id="filterTanggalAkhir" class="form-control" autocomplete="off">
             </div>
 
             <div class="col-md-3">
               <label class="form-label small fw-semibold text-secondary">Pilih Ruangan</label>
-              <select id="filterRuangan" class="form-select">
+              <select id="filterRuangan" class="form-select" autocomplete="off">
                 <option value="all" selected>Semua Ruangan</option>
               </select>
             </div>
@@ -624,6 +624,9 @@
     // ================= DATA (dari database) =================
     let dataLaporan = [];
 
+    // DITAMBAHKAN: true jika filter tanggal kosong (server menampilkan hari ini saja)
+    let modeHariIni = true;
+
     // ================= HELPER =================
     const rupiah = (angka) => "Rp " + Number(angka).toLocaleString("id-ID");
 
@@ -676,6 +679,8 @@
       const akhir = document.getElementById("filterTanggalAkhir").value;
       const ruangan = document.getElementById("filterRuangan").value;
 
+      modeHariIni = !mulai && !akhir;
+
       if (mulai) params.set("dari", mulai);
       if (akhir) params.set("sampai", akhir);
       if (ruangan !== "all") params.set("id_ruangan", ruangan);
@@ -720,7 +725,7 @@
         tbody.innerHTML = `
           <tr>
             <td colspan="8" class="text-center text-muted py-4">
-              Tidak ada transaksi pada filter yang dipilih.
+              ${modeHariIni ? "Belum ada transaksi selesai hari ini." : "Tidak ada transaksi pada filter yang dipilih."}
             </td>
           </tr>`;
       } else {
@@ -748,7 +753,8 @@
       document.getElementById("totalPendapatan").textContent = rupiah(totalPendapatan);
       document.getElementById("totalTransaksi").textContent = data.length + " Transaksi";
       document.getElementById("totalJam").textContent = totalJam + " Jam";
-      document.getElementById("badgeTotalData").textContent = "Menampilkan " + data.length + " Data";
+      document.getElementById("badgeTotalData").textContent =
+          "Menampilkan " + data.length + " Data" + (modeHariIni ? " (Hari Ini)" : "");
     }
 
     function resetFilter() {
@@ -770,7 +776,7 @@
       document.getElementById("btnResetFilter").addEventListener("click", resetFilter);
 
       isiPilihanRuangan();
-      muatLaporan();
+      resetFilter(); // diubah: mulai dari filter kosong (= hari ini)
     });
   </script>
 

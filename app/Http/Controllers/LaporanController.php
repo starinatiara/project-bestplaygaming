@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 class LaporanController extends Controller
@@ -24,6 +25,13 @@ class LaporanController extends Controller
             'sampai'     => 'nullable|date_format:Y-m-d',
             'id_ruangan' => 'nullable|integer',
         ]);
+
+        // DITAMBAHKAN: kalau tanggal tidak difilter, tampilkan hanya transaksi hari ini
+        if (empty($filter['dari']) && empty($filter['sampai'])) {
+            $hariIni = Carbon::now('Asia/Jakarta')->toDateString();
+            $filter['dari']   = $hariIni;
+            $filter['sampai'] = $hariIni;
+        }
 
         $query = DB::table('tr_booking as b')
             ->join('ms_customer as c', 'c.id_customer', '=', 'b.id_customer')
