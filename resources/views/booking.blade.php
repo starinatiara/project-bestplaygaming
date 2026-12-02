@@ -328,6 +328,7 @@
                   </button>
                 </div>
               </div>
+              <div class="small text-muted mt-2" id="infoRiwayat"></div>
             </div>
 
             <!-- Tabel riwayat -->
@@ -561,6 +562,45 @@
       var badge   = document.getElementById("badgeTotalRiwayat");
       var elDari  = document.getElementById("filterTanggalDari");
       var elSampai = document.getElementById("filterTanggalSampai");
+      var elInfo  = document.getElementById("infoRiwayat");
+
+      // Tanggal hari ini (YYYY-MM-DD) menurut jam komputer kasir
+      function hariIni() {
+        var d = new Date();
+        var bulan = String(d.getMonth() + 1).padStart(2, "0");
+        var hari  = String(d.getDate()).padStart(2, "0");
+        return d.getFullYear() + "-" + bulan + "-" + hari;
+      }
+
+      // Tanpa filter: otomatis hari ini. Kalau filter diisi: sesuai isian.
+      function rentang() {
+        var dari = elDari.value;
+        var sampai = elSampai.value;
+        var pakaiFilter = !!(dari || sampai);
+
+        if (!pakaiFilter) {
+          dari = hariIni();
+          sampai = hariIni();
+        }
+
+        return { dari: dari, sampai: sampai, pakaiFilter: pakaiFilter };
+      }
+
+      function perbaruiInfo() {
+        var r = rentang();
+
+        if (!r.pakaiFilter) {
+          elInfo.textContent = "Menampilkan booking hari ini (" + formatTanggal(r.dari) + "). Atur filter tanggal untuk melihat hari lain.";
+        } else if (r.dari && r.sampai) {
+          elInfo.textContent = r.dari === r.sampai
+            ? "Menampilkan booking tanggal " + formatTanggal(r.dari) + "."
+            : "Menampilkan booking " + formatTanggal(r.dari) + " sampai " + formatTanggal(r.sampai) + ".";
+        } else if (r.dari) {
+          elInfo.textContent = "Menampilkan booking mulai " + formatTanggal(r.dari) + ".";
+        } else {
+          elInfo.textContent = "Menampilkan booking sampai " + formatTanggal(r.sampai) + ".";
+        }
+      }
 
       function formatRupiah(angka) {
         return "Rp " + Number(angka || 0).toLocaleString("id-ID");
@@ -591,15 +631,11 @@
 
       function render() {
 
-        var dari   = elDari.value;
-        var sampai = elSampai.value;
+        var r = rentang();
+        var dari   = r.dari;
+        var sampai = r.sampai;
 
-        // Belum ada filter tanggal: tabel dikosongkan
-        if (!dari && !sampai) {
-          tampilPesan("Atur filter tanggal untuk menampilkan riwayat booking.");
-          badge.textContent = "0 Booking";
-          return;
-        }
+        perbaruiInfo();
 
         var hasil = semuaRiwayat.filter(function (b) {
           var t = String(b.tanggal || "").substring(0, 10);
@@ -615,7 +651,9 @@
           var td = document.createElement("td");
           td.colSpan = 8;
           td.className = "text-center text-muted py-4";
-          td.textContent = "Tidak ada riwayat booking pada rentang tanggal ini.";
+          td.textContent = r.pakaiFilter
+            ? "Tidak ada riwayat booking pada rentang tanggal ini."
+            : "Belum ada booking hari ini.";
           tr.appendChild(td);
           tbody.appendChild(tr);
         }
@@ -665,19 +703,15 @@
       // Ambil riwayat dari server (GET /booking/data), dengan filter tanggal bila diisi
       async function muatRiwayat() {
 
-        // Tanpa filter tanggal, tidak ada data yang diambil
-        if (!elDari.value && !elSampai.value) {
-          semuaRiwayat = [];
-          render();
-          return;
-        }
-
+        perbaruiInfo();
         tampilPesan("Memuat riwayat booking...");
 
+        // Tanpa filter, yang diambil adalah booking hari ini
+        var r = rentang();
         var params = new URLSearchParams();
 
-        if (elDari.value)   params.set("dari", elDari.value);
-        if (elSampai.value) params.set("sampai", elSampai.value);
+        if (r.dari)   params.set("dari", r.dari);
+        if (r.sampai) params.set("sampai", r.sampai);
 
         var url = "/booking/data" + (params.toString() ? "?" + params.toString() : "");
 
@@ -711,7 +745,7 @@
         muatRiwayat();
       });
 
-      // Saat halaman dibuka: tabel kosong sampai filter diatur
+      // Saat halaman dibuka: tampilkan booking hari ini
       muatRiwayat();
 
 
