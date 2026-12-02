@@ -7,6 +7,7 @@ use App\Http\Controllers\RuanganController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\LaporanController;
 
 Route::redirect('/', '/login');
 
@@ -38,6 +39,9 @@ Route::middleware('cek.login')->group(function () {
     Route::get('/ruangan/jadwal', [BookingController::class, 'jadwalRuangan']);
     Route::post('/booking/{id}/selesai', [BookingController::class, 'selesai']);
     Route::post('/booking/{id}/batal', [BookingController::class, 'batal']);
+
+    // Data laporan transaksi (kasir dan superadmin)
+    Route::get('/laporan/data', [LaporanController::class, 'data']);
 
     Route::get('/tracking/data', [BookingController::class, 'tracking']);
     Route::post('/booking/{id}/perpanjang', [BookingController::class, 'perpanjang']);

@@ -408,12 +408,6 @@
               <label class="form-label small fw-semibold text-secondary">Pilih Ruangan</label>
               <select id="filterRuangan" class="form-select">
                 <option value="all" selected>Semua Ruangan</option>
-                <option value="PS Room 1">PS Room 1</option>
-                <option value="PS Room 2">PS Room 2</option>
-                <option value="PS Room 3">PS Room 3</option>
-                <option value="PS Room 4">PS Room 4</option>
-                <option value="VIP Room 1">VIP Room 1</option>
-                <option value="VIP Room 2">VIP Room 2</option>
               </select>
             </div>
 
@@ -505,37 +499,94 @@
   <script>
     (function () {
 
-      // ================= DATA DUMMY =================
-      const dataLaporan = [
-        {
-          id: 1,
-          tanggal: "2026-10-08",
-          jam: "10:00",
-          pelanggan: "Rudi Hermawan",
-          telepon: "081234567890",
-          ruangan: "PS Room 1",
-          durasi: 2,
-          biayaSewa: 30000,
-          totalBayar: 30000,
-          status: "Lunas"
-        }
-      ];
+      // ================= DATA (dari database) =================
+      let dataLaporan = [];
 
       // ================= HELPER =================
       const rupiah = (angka) => "Rp " + Number(angka).toLocaleString("id-ID");
 
-      // ================= FILTER =================
-      function ambilDataTerfilter() {
+      // Cegah teks dari database dibaca sebagai HTML
+      function esc(teks) {
+        const div = document.createElement("div");
+        div.textContent = teks == null ? "" : String(teks);
+        return div.innerHTML;
+      }
+
+      // Isi pilihan ruangan dari database (tabel ms_ruangan)
+      async function isiPilihanRuangan() {
+        const select = document.getElementById("filterRuangan");
+
+        try {
+          const res = await fetch("/ruangan/data", { headers: { "Accept": "application/json" } });
+
+          if (res.status === 401) {
+            window.location.href = "/logout";
+            return;
+          }
+
+          if (!res.ok) return;
+
+          const ruangan = await res.json();
+
+          // Hapus pilihan lama (selain "Semua Ruangan") supaya tidak ganda
+          while (select.options.length > 1) select.remove(1);
+
+          ruangan.forEach(function (r) {
+            const option = document.createElement("option");
+            option.value = r.id_ruangan;
+            option.textContent = r.nama_ruangan;
+            select.appendChild(option);
+          });
+        } catch (e) {
+          // Kalau gagal, filter ruangan tetap hanya "Semua Ruangan"
+        }
+      }
+
+      // Ambil transaksi selesai dari server sesuai filter
+      async function muatLaporan() {
+        const tbody = document.getElementById("tabelLaporan");
+
+        tbody.innerHTML =
+          '<tr><td colspan="8" class="text-center text-muted py-4">Memuat data...</td></tr>';
+
+        const params = new URLSearchParams();
         const mulai = document.getElementById("filterTanggalMulai").value;
         const akhir = document.getElementById("filterTanggalAkhir").value;
         const ruangan = document.getElementById("filterRuangan").value;
 
-        return dataLaporan.filter((d) => {
-          const cocokMulai = !mulai || d.tanggal >= mulai;
-          const cocokAkhir = !akhir || d.tanggal <= akhir;
-          const cocokRuangan = ruangan === "all" || d.ruangan === ruangan;
-          return cocokMulai && cocokAkhir && cocokRuangan;
-        });
+        if (mulai) params.set("dari", mulai);
+        if (akhir) params.set("sampai", akhir);
+        if (ruangan !== "all") params.set("id_ruangan", ruangan);
+
+        try {
+          const res = await fetch("/laporan/data" + (params.toString() ? "?" + params.toString() : ""), {
+            headers: { "Accept": "application/json" }
+          });
+
+          if (res.status === 401) {
+            window.location.href = "/logout";
+            return;
+          }
+
+          if (!res.ok) {
+            tbody.innerHTML =
+              '<tr><td colspan="8" class="text-center text-danger py-4">Gagal memuat laporan.</td></tr>';
+            return;
+          }
+
+          dataLaporan = await res.json();
+          renderLaporan();
+        } catch (e) {
+          tbody.innerHTML =
+            '<tr><td colspan="8" class="text-center text-danger py-4">Tidak dapat terhubung ke server.</td></tr>';
+        }
+      }
+
+
+      // ================= FILTER =================
+      function ambilDataTerfilter() {
+        // Filter tanggal dan ruangan sudah diterapkan oleh server
+        return dataLaporan;
       }
 
       // ================= RENDER =================
@@ -554,16 +605,16 @@
           tbody.innerHTML = data.map((d, i) => `
             <tr>
               <td>${i + 1}</td>
-              <td>${d.tanggal} <span class="text-muted small">${d.jam}</span></td>
+              <td>${esc(d.tanggal)} <span class="text-muted small">${esc(d.jam)}</span></td>
               <td>
-                <div class="fw-semibold">${d.pelanggan}</div>
-                <div class="text-muted small">${d.telepon}</div>
+                <div class="fw-semibold">${esc(d.pelanggan)}</div>
+                <div class="text-muted small">${esc(d.telepon)}</div>
               </td>
-              <td><span class="badge bg-light-info text-info">${d.ruangan}</span></td>
+              <td><span class="badge bg-light-info text-info">${esc(d.ruangan)}</span></td>
               <td>${d.durasi} Jam</td>
               <td>${rupiah(d.biayaSewa)}</td>
               <td class="fw-semibold text-primary">${rupiah(d.totalBayar)}</td>
-              <td><span class="badge bg-light-success text-success">${d.status}</span></td>
+              <td><span class="badge bg-light-success text-success">${esc(d.status)}</span></td>
             </tr>
           `).join("");
         }
@@ -582,7 +633,7 @@
         document.getElementById("filterTanggalMulai").value = "";
         document.getElementById("filterTanggalAkhir").value = "";
         document.getElementById("filterRuangan").value = "all";
-        renderLaporan();
+        muatLaporan();
       }
 
       // ================= TANGGAL & JAM =================
@@ -623,10 +674,11 @@
           document.getElementById("sidebarUsername").textContent = username;
         }
 
-        document.getElementById("btnTerapkan").addEventListener("click", renderLaporan);
+        document.getElementById("btnTerapkan").addEventListener("click", muatLaporan);
         document.getElementById("btnResetFilter").addEventListener("click", resetFilter);
 
-        renderLaporan();
+        isiPilihanRuangan();
+        muatLaporan();
         updateDateTime();
         setInterval(updateDateTime, 1000);
       });
