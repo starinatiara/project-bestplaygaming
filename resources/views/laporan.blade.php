@@ -5,7 +5,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-  <title>Laporan Transaksi | PS Rental</title>
+  <title>Laporan Transaksi | Best Play</title>
 
   <script>
     (function () {
@@ -350,7 +350,7 @@
   <aside class="sidebar" id="sidebar">
 
     <!-- LOGO -->
-    <a href="/dashboard" class="brand">PS Rental</a>
+    <a href="/dashboard" class="brand">Best Play</a>
 
     <!-- USER CARD + LOGOUT (satu baris) -->
     <div style="display: flex; gap: 10px; align-items: stretch; margin-bottom: 25px;">

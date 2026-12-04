@@ -2,7 +2,7 @@
 <html lang="id">
 
 <head>
-  <title>Laporan | PS Rental</title>
+  <title>Laporan | Best Play</title>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
@@ -190,7 +190,7 @@
       <!-- LOGO -->
       <div class="m-header">
         <a href="/dashboard" class="b-brand text-primary">
-          <span class="fw-bold fs-4">PS Rental</span>
+          <span class="fw-bold fs-4">Best Play</span>
         </a>
       </div>
 

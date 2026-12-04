@@ -4,13 +4,16 @@ namespace App\Http\Controllers;
 
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 class RuanganController extends Controller
 {
     private const JENIS  = ['PS5', 'PS4'];
-    private const STATUS = ['Tersedia', 'Digunakan', 'Maintenance'];
+    // Status yang boleh diatur manual. "Digunakan" tidak termasuk karena
+    // status itu otomatis dihitung dari data booking (lihat index).
+    private const STATUS = ['Tersedia', 'Maintenance'];
 
     // Aturan validasi (dipakai tambah dan ubah)
     private function aturan($idDiabaikan = null): array
@@ -46,13 +49,37 @@ class RuanganController extends Controller
         ];
     }
 
-    // Daftar semua ruangan (boleh diakses superadmin dan kasir)
+    // Daftar semua ruangan (boleh diakses superadmin dan kasir).
+    // status_ruangan  : status yang tersimpan manual (Tersedia / Maintenance)
+    // status_aktual   : status sebenarnya saat ini, dihitung dari data booking
     public function index()
     {
+        // Pastikan status booking sudah mengikuti jam sekarang
+        BookingController::sinkronStatus();
+
+        $tanggal = Carbon::now('Asia/Jakarta')->toDateString();
+
+        $sedangDipakai = DB::table('tr_booking')
+            ->where('tanggal_booking', $tanggal)
+            ->where('status_booking', 'Sedang Main')
+            ->pluck('id_ruangan')
+            ->all();
+
         $ruangan = DB::table('ms_ruangan')
             ->select('id_ruangan', 'nama_ruangan', 'jenis_ruangan', 'tarif_per_jam', 'status_ruangan')
             ->orderBy('id_ruangan')
-            ->get();
+            ->get()
+            ->map(function ($r) use ($sedangDipakai) {
+                if ($r->status_ruangan === 'Maintenance') {
+                    $r->status_aktual = 'Maintenance';
+                } elseif (in_array($r->id_ruangan, $sedangDipakai)) {
+                    $r->status_aktual = 'Digunakan';
+                } else {
+                    $r->status_aktual = 'Tersedia';
+                }
+
+                return $r;
+            });
 
         return response()->json($ruangan);
     }

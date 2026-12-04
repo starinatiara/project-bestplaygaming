@@ -8,7 +8,7 @@
   <meta name="viewport"
         content="width=device-width, initial-scale=1.0">
 
-  <title>Profil | PS Rental</title>
+  <title>Profil | Best Play</title>
 
   <meta name="csrf-token" content="{{ csrf_token() }}">
 
@@ -716,7 +716,7 @@
   <a href="/dashboard"
      class="brand">
 
-    PS Rental
+    Best Play
 
   </a>
 

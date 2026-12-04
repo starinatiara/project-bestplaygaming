@@ -4,7 +4,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Jadwal Ruangan | PS Rental</title>
+  <title>Jadwal Ruangan | Best Play</title>
 
   <meta name="csrf-token" content="{{ csrf_token() }}">
 
@@ -200,7 +200,7 @@
 <!-- DITAMBAHKAN: id="sidebar" -->
 <aside class="sidebar" id="sidebar">
 
-  <a href="/dashboard" class="brand">PS Rental</a>
+  <a href="/dashboard" class="brand">Best Play</a>
 
   <!-- USER CARD + LOGOUT (satu baris) -->
   <div style="display: flex; gap: 10px; align-items: stretch; margin-bottom: 25px;">

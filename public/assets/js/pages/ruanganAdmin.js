@@ -165,25 +165,38 @@ function tampilPopup(opsi) {
    Ambil data dari database
 --------------------------------------------------------- */
 
-async function loadRooms() {
+// senyap = true: dipakai refresh otomatis, tabel tidak dikosongkan dulu
+async function loadRooms(senyap) {
   const tbody = document.getElementById("tabelRuangan");
-  tbody.innerHTML = '<tr><td colspan="7" class="text-center py-4 text-muted">Memuat data...</td></tr>';
+
+  if (!senyap) {
+    tbody.innerHTML = '<tr><td colspan="7" class="text-center py-4 text-muted">Memuat data...</td></tr>';
+  }
 
   try {
     const res = await api("/ruangan/data", "GET");
 
     if (!res.ok) {
-      tbody.innerHTML = '<tr><td colspan="7" class="text-center py-4 text-danger">' +
-        esc(pesanError(res.data)) + '</td></tr>';
+      if (!senyap) {
+        tbody.innerHTML = '<tr><td colspan="7" class="text-center py-4 text-danger">' +
+          esc(pesanError(res.data)) + '</td></tr>';
+      }
       return;
     }
 
     allRooms = res.data;
     renderRoomsTable();
   } catch (e) {
-    tbody.innerHTML = '<tr><td colspan="7" class="text-center py-4 text-danger">' +
-      'Tidak dapat terhubung ke server.</td></tr>';
+    if (!senyap) {
+      tbody.innerHTML = '<tr><td colspan="7" class="text-center py-4 text-danger">' +
+        'Tidak dapat terhubung ke server.</td></tr>';
+    }
   }
+}
+
+// Status yang ditampilkan: hasil hitungan dari booking (status_aktual)
+function statusTampil(r) {
+  return r.status_aktual || r.status_ruangan;
 }
 
 /* ---------------------------------------------------------
@@ -214,9 +227,11 @@ function renderRoomsTable() {
       'Tidak ada data ruangan yang cocok.</td></tr>';
   } else {
     filtered.forEach(function (r, index) {
+      const statusSekarang = statusTampil(r);
+
       let badgeStatusClass = "bg-light-success text-success";
-      if (r.status_ruangan === "Digunakan") badgeStatusClass = "bg-light-danger text-danger";
-      if (r.status_ruangan === "Maintenance") badgeStatusClass = "bg-light-warning text-warning";
+      if (statusSekarang === "Digunakan") badgeStatusClass = "bg-light-danger text-danger";
+      if (statusSekarang === "Maintenance") badgeStatusClass = "bg-light-warning text-warning";
 
       const badgeTypeClass = r.jenis_ruangan === "PS5" ? "bg-light-primary text-primary" : "bg-light-info text-info";
 
@@ -226,7 +241,7 @@ function renderRoomsTable() {
         '<td><strong>' + esc(r.nama_ruangan) + '</strong></td>' +
         '<td><span class="badge ' + badgeTypeClass + '">' + namaJenis(r.jenis_ruangan) + '</span></td>' +
         '<td><strong class="text-primary">' + formatRupiah(r.tarif_per_jam) + '</strong> <small class="text-muted">/ jam</small></td>' +
-        '<td><span class="badge ' + badgeStatusClass + '">' + esc(r.status_ruangan) + '</span></td>' +
+        '<td><span class="badge ' + badgeStatusClass + '">' + esc(statusSekarang) + '</span></td>' +
         '<td class="text-center">' +
         '<div class="btn-group btn-group-sm">' +
         '<button class="btn btn-outline-primary" title="Edit" onclick="editRoom(' + r.id_ruangan + ')"><i class="ti ti-edit"></i></button>' +
@@ -239,7 +254,7 @@ function renderRoomsTable() {
   // Statistik
   const ps5 = allRooms.filter(function (r) { return r.jenis_ruangan === "PS5"; }).length;
   const ps4 = allRooms.filter(function (r) { return r.jenis_ruangan === "PS4"; }).length;
-  const dipakai = allRooms.filter(function (r) { return r.status_ruangan === "Digunakan"; }).length;
+  const dipakai = allRooms.filter(function (r) { return statusTampil(r) === "Digunakan"; }).length;
 
   const c1 = document.getElementById("statTotalRuangan");
   const c2 = document.getElementById("statPS5");
@@ -283,7 +298,9 @@ function editRoom(id) {
   document.getElementById("roomName").value = r.nama_ruangan;
   document.getElementById("roomType").value = r.jenis_ruangan;
   document.getElementById("roomPrice").value = r.tarif_per_jam;
-  document.getElementById("roomStatus").value = r.status_ruangan;
+  // "Digunakan" bukan pilihan manual lagi (otomatis dari booking)
+  document.getElementById("roomStatus").value =
+    r.status_ruangan === "Maintenance" ? "Maintenance" : "Tersedia";
 
   sembunyikanErrorForm();
   bukaModal();
@@ -410,6 +427,7 @@ document.addEventListener("DOMContentLoaded", function () {
   if (form) form.addEventListener("submit", handleRoomSubmit);
 
   loadRooms();
+  setInterval(function () { loadRooms(true); }, 30000);   // status ikut diperbarui otomatis
 });
 
 function logout() {

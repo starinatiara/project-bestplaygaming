@@ -2,7 +2,7 @@
 <html lang="id">
 
 <head>
-  <title>Kelola Ruangan | PS Rental</title>
+  <title>Kelola Ruangan | Best Play</title>
   <meta name="csrf-token" content="{{ csrf_token() }}">
 
   <meta charset="utf-8">
@@ -204,7 +204,7 @@
       <!-- LOGO -->
       <div class="m-header">
         <a href="/dashboard" class="b-brand text-primary">
-          <span class="fw-bold fs-4">PS Rental</span>
+          <span class="fw-bold fs-4">Best Play</span>
         </a>
       </div>
 
@@ -529,7 +529,6 @@
                 <label class="form-label small fw-semibold text-secondary" for="roomStatus">Status Ruangan</label>
                 <select id="roomStatus" class="form-select" required>
                   <option value="Tersedia">Tersedia</option>
-                  <option value="Digunakan">Digunakan</option>
                   <option value="Maintenance">Maintenance</option>
                 </select>
               </div>

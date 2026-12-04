@@ -155,7 +155,7 @@
       <!-- LOGO -->
       <div class="m-header">
         <a href="/dashboard" class="b-brand text-primary">
-          <span class="fw-bold fs-4">PS Rental</span>
+          <span class="fw-bold fs-4">Best Play</span>
         </a>
       </div>
 
