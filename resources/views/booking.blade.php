@@ -572,6 +572,12 @@
         return d.getFullYear() + "-" + bulan + "-" + hari;
       }
 
+      // Isi kolom filter dengan tanggal hari ini
+      function setTanggalHariIni() {
+        elDari.value = hariIni();
+        elSampai.value = hariIni();
+      }
+
       // Tanpa filter: otomatis hari ini. Kalau filter diisi: sesuai isian.
       function rentang() {
         var dari = elDari.value;
@@ -651,9 +657,10 @@
           var td = document.createElement("td");
           td.colSpan = 8;
           td.className = "text-center text-muted py-4";
-          td.textContent = r.pakaiFilter
-            ? "Tidak ada riwayat booking pada rentang tanggal ini."
-            : "Belum ada booking hari ini.";
+          var hariIniSaja = (dari === hariIni() && sampai === hariIni());
+          td.textContent = hariIniSaja
+            ? "Belum ada booking hari ini."
+            : "Tidak ada riwayat booking pada rentang tanggal ini.";
           tr.appendChild(td);
           tbody.appendChild(tr);
         }
@@ -703,6 +710,9 @@
       // Ambil riwayat dari server (GET /booking/data), dengan filter tanggal bila diisi
       async function muatRiwayat() {
 
+        // Kalau kedua kolom kosong, isi otomatis dengan hari ini
+        if (!elDari.value && !elSampai.value) setTanggalHariIni();
+
         perbaruiInfo();
         tampilPesan("Memuat riwayat booking...");
 
@@ -740,8 +750,7 @@
       elSampai.addEventListener("change", muatRiwayat);
 
       document.getElementById("btnResetFilterTanggal").addEventListener("click", function () {
-        elDari.value = "";
-        elSampai.value = "";
+        setTanggalHariIni();
         muatRiwayat();
       });
 

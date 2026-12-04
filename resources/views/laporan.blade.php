@@ -630,6 +630,20 @@
     // ================= HELPER =================
     const rupiah = (angka) => "Rp " + Number(angka).toLocaleString("id-ID");
 
+    // Tanggal hari ini (YYYY-MM-DD) menurut jam komputer
+    function hariIni() {
+      const d = new Date();
+      const bulan = String(d.getMonth() + 1).padStart(2, "0");
+      const hari = String(d.getDate()).padStart(2, "0");
+      return d.getFullYear() + "-" + bulan + "-" + hari;
+    }
+
+    // Isi kolom filter tanggal dengan hari ini
+    function setTanggalHariIni() {
+      document.getElementById("filterTanggalMulai").value = hariIni();
+      document.getElementById("filterTanggalAkhir").value = hariIni();
+    }
+
     // Cegah teks dari database dibaca sebagai HTML
     function esc(teks) {
       const div = document.createElement("div");
@@ -674,12 +688,15 @@
       tbody.innerHTML =
         '<tr><td colspan="8" class="text-center text-muted py-4">Memuat data...</td></tr>';
 
+      // Kalau kedua tanggal kosong, isi otomatis dengan hari ini
+      if (!document.getElementById("filterTanggalMulai").value && !document.getElementById("filterTanggalAkhir").value) setTanggalHariIni();
+
       const params = new URLSearchParams();
       const mulai = document.getElementById("filterTanggalMulai").value;
       const akhir = document.getElementById("filterTanggalAkhir").value;
       const ruangan = document.getElementById("filterRuangan").value;
 
-      modeHariIni = !mulai && !akhir;
+      modeHariIni = (mulai === hariIni() && akhir === hariIni());
 
       if (mulai) params.set("dari", mulai);
       if (akhir) params.set("sampai", akhir);
@@ -758,8 +775,7 @@
     }
 
     function resetFilter() {
-      document.getElementById("filterTanggalMulai").value = "";
-      document.getElementById("filterTanggalAkhir").value = "";
+      setTanggalHariIni();
       document.getElementById("filterRuangan").value = "all";
       muatLaporan();
     }
