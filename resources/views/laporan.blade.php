@@ -29,10 +29,13 @@
   <!-- FONT -->
   <link rel="stylesheet" href="{{ asset('assets/fonts/inter/inter.css') }}">
 
+  <!-- TEMPLATE CSS (sama seperti halaman laporan admin, supaya font dan tombol seragam) -->
+  <link rel="stylesheet" href="{{ asset('assets/css/style.css') }}">
+  <link rel="stylesheet" href="{{ asset('assets/css/style-preset.css') }}">
+
   <style>
     /* ================= GLOBAL ================= */
     body {
-      font-family: 'Inter', sans-serif;
       background-color: #f8f9fa;
       color: #212529;
     }
@@ -627,22 +630,17 @@
     // DITAMBAHKAN: true jika filter tanggal kosong (server menampilkan hari ini saja)
     let modeHariIni = true;
 
-    // ================= HELPER =================
-    const rupiah = (angka) => "Rp " + Number(angka).toLocaleString("id-ID");
-
-    // Tanggal hari ini (YYYY-MM-DD) menurut jam komputer
-    function hariIni() {
+    // Tanggal hari ini (jam komputer pengguna) dalam format YYYY-MM-DD
+    function tanggalHariIni() {
       const d = new Date();
       const bulan = String(d.getMonth() + 1).padStart(2, "0");
       const hari = String(d.getDate()).padStart(2, "0");
       return d.getFullYear() + "-" + bulan + "-" + hari;
     }
 
-    // Isi kolom filter tanggal dengan hari ini
-    function setTanggalHariIni() {
-      document.getElementById("filterTanggalMulai").value = hariIni();
-      document.getElementById("filterTanggalAkhir").value = hariIni();
-    }
+
+    // ================= HELPER =================
+    const rupiah = (angka) => "Rp " + Number(angka).toLocaleString("id-ID");
 
     // Cegah teks dari database dibaca sebagai HTML
     function esc(teks) {
@@ -688,15 +686,20 @@
       tbody.innerHTML =
         '<tr><td colspan="8" class="text-center text-muted py-4">Memuat data...</td></tr>';
 
-      // Kalau kedua tanggal kosong, isi otomatis dengan hari ini
-      if (!document.getElementById("filterTanggalMulai").value && !document.getElementById("filterTanggalAkhir").value) setTanggalHariIni();
-
       const params = new URLSearchParams();
+      // Kalau kedua tanggal kosong, otomatis isi dengan hari ini
+      const hariIni = tanggalHariIni();
+      if (!document.getElementById("filterTanggalMulai").value &&
+          !document.getElementById("filterTanggalAkhir").value) {
+        document.getElementById("filterTanggalMulai").value = hariIni;
+        document.getElementById("filterTanggalAkhir").value = hariIni;
+      }
+
       const mulai = document.getElementById("filterTanggalMulai").value;
       const akhir = document.getElementById("filterTanggalAkhir").value;
       const ruangan = document.getElementById("filterRuangan").value;
 
-      modeHariIni = (mulai === hariIni() && akhir === hariIni());
+      modeHariIni = (mulai === hariIni && akhir === hariIni);
 
       if (mulai) params.set("dari", mulai);
       if (akhir) params.set("sampai", akhir);
@@ -775,7 +778,8 @@
     }
 
     function resetFilter() {
-      setTanggalHariIni();
+      document.getElementById("filterTanggalMulai").value = tanggalHariIni();
+      document.getElementById("filterTanggalAkhir").value = tanggalHariIni();
       document.getElementById("filterRuangan").value = "all";
       muatLaporan();
     }
@@ -792,7 +796,7 @@
       document.getElementById("btnResetFilter").addEventListener("click", resetFilter);
 
       isiPilihanRuangan();
-      resetFilter(); // diubah: mulai dari filter kosong (= hari ini)
+      resetFilter(); // mulai dari hari ini (kedua tanggal terisi hari ini)
     });
   </script>
 
@@ -850,6 +854,11 @@
       window.location.href = "/logout";
     });
   </script>
+
+  <!-- Export PDF (jsPDF) -->
+  <script src="{{ asset('assets/js/plugins/jspdf.umd.min.js') }}"></script>
+  <script src="{{ asset('assets/js/plugins/jspdf.plugin.autotable.min.js') }}"></script>
+  <script src="{{ asset('assets/js/pages/laporan-pdf.js') }}"></script>
 
 </body>
 
